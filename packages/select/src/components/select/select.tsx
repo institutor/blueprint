@@ -351,14 +351,18 @@ export class Select<T> extends AbstractPureComponent<SelectProps<T>, SelectState
     };
 
     private handlePopoverClosing = (node: HTMLElement) => {
-        // restore focus to saved element.
-        // timeout allows popover to begin closing and remove focus handlers beforehand.
-        /* istanbul ignore next */
+        // Wait for the outside click to move focus before deciding whether to restore it.
         this.requestAnimationFrame(() => {
-            if (this.previousFocusedElement !== undefined) {
-                this.previousFocusedElement.focus();
-                this.previousFocusedElement = undefined;
+            if (this.props.popoverProps?.isOpen ?? this.state.isOpen) {
+                return;
             }
+
+            // A zero-duration transition may have already removed the popover from its root.
+            const activeElement = Utils.getActiveElement(node) ?? node.ownerDocument.activeElement;
+            if (activeElement === node.ownerDocument.body || node.contains(activeElement)) {
+                this.previousFocusedElement?.focus();
+            }
+            this.previousFocusedElement = undefined;
         });
 
         this.props.popoverProps?.onClosing?.(node);

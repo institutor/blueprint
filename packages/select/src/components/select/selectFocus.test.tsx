@@ -54,6 +54,35 @@ describe("<Select> focus", () => {
         expect(input).toHaveValue("abc");
     });
 
+    it("keeps keyboard navigation in the second Select when switching directly between triggers", async () => {
+        const user = userEvent.setup();
+        const firstSelect = renderSelect();
+        const secondSelect = renderSelect();
+        const [first, second] = screen.getAllByRole("button", { name: "Open select" });
+
+        await user.click(first);
+        expect(screen.getByRole("combobox")).toHaveFocus();
+        await user.click(second);
+        // The first Select schedules focus restoration on the next frame.
+        await new Promise(resolve => requestAnimationFrame(resolve));
+
+        await user.keyboard("{ArrowDown}{Enter}");
+        expect(secondSelect).toHaveBeenCalledWith("beta", expect.anything());
+        expect(firstSelect).not.toHaveBeenCalled();
+    });
+
+    it("returns focus to the trigger after selecting an item with Enter", async () => {
+        const user = userEvent.setup();
+        renderSelect();
+        const trigger = screen.getByRole("button", { name: "Open select" });
+
+        await user.click(trigger);
+        await user.keyboard("{Enter}");
+        await new Promise(resolve => requestAnimationFrame(resolve));
+
+        expect(trigger).toHaveFocus();
+    });
+
     it("does not focus the filter input when autoFocus is false", async () => {
         const inputFocusSpy = vi.spyOn(HTMLInputElement.prototype, "focus");
         const user = userEvent.setup();
@@ -82,4 +111,6 @@ function renderSelect({ autoFocus, onOpened }: { autoFocus?: boolean; onOpened?:
             <Button text="Open select" />
         </Select>,
     );
+
+    return handleItemSelect;
 }
